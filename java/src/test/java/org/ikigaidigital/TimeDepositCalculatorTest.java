@@ -1,21 +1,54 @@
 package org.ikigaidigital;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class TimeDepositCalculatorTest {
-    @Test
-    public void updateBalance_Test() {
-        TimeDepositCalculator calc = new TimeDepositCalculator();
-        List<TimeDeposit> plans = Arrays.asList(
-            new TimeDeposit(1,"basic", 1234567.00, LocalDate.of(2024, 1, 1))
-        );
-        calc.updateBalance(plans, LocalDate.of(2024, 2, 15));
+/** Characterization tests: they pin what the production calculator does today. */
+class TimeDepositCalculatorTest {
+    private static final LocalDate OPENED = LocalDate.of(2025, 1, 1);
 
-        assertThat(1).isEqualTo(1);
+    private final TimeDepositCalculator calculator = new TimeDepositCalculator();
+
+    @ParameterizedTest(name = "{0} at {1} days: 1200.00 becomes {2}")
+    @CsvSource({
+        "basic,   29,  1200.00",
+        "basic,   30,  1200.00",
+        "basic,   31,  1201.00",
+        "basic,   44,  1201.00",
+        "basic,   45,  1201.00",
+        "basic,   46,  1201.00",
+        "basic,   365, 1201.00",
+        "basic,   366, 1201.00",
+        "basic,   367, 1201.00",
+        "student, 29,  1200.00",
+        "student, 30,  1200.00",
+        "student, 31,  1203.00",
+        "student, 44,  1203.00",
+        "student, 45,  1203.00",
+        "student, 46,  1203.00",
+        "student, 365, 1203.00",
+        "student, 366, 1200.00",
+        "student, 367, 1200.00",
+        "premium, 29,  1200.00",
+        "premium, 30,  1200.00",
+        "premium, 31,  1200.00",
+        "premium, 44,  1200.00",
+        "premium, 45,  1200.00",
+        "premium, 46,  1205.00",
+        "premium, 365, 1205.00",
+        "premium, 366, 1205.00",
+        "premium, 367, 1205.00"
+    })
+    void addsOneMonthOfInterestOnlyInsideThePlanAgeWindow(String plan, int ageInDays, double expectedBalance) {
+        TimeDeposit deposit = new TimeDeposit(1, plan, 1200.00, OPENED);
+
+        calculator.updateBalance(List.of(deposit), OPENED.plusDays(ageInDays));
+
+        assertThat(deposit.getBalance()).isEqualTo(expectedBalance);
     }
 }
