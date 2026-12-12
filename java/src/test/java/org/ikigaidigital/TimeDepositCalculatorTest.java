@@ -139,4 +139,24 @@ class TimeDepositCalculatorTest {
             .extracting(TimeDeposit::getBalance)
             .containsExactly(1205.00, 1200.00, 2402.00, 1200.00, 1203.00);
     }
+
+    @Test
+    void appliesTheRuleSuppliedForANewPlan() {
+        InterestRule flatBonus = new InterestRule() {
+            @Override
+            public String planType() {
+                return "gold";
+            }
+
+            @Override
+            public double monthlyInterest(double balance, long ageInDays) {
+                return 7.00;
+            }
+        };
+        TimeDeposit deposit = new TimeDeposit(1, "gold", 1200.00, OPENED);
+
+        new TimeDepositCalculator(List.of(flatBonus)).updateBalance(List.of(deposit), OPENED.plusDays(1));
+
+        assertThat(deposit.getBalance()).isEqualTo(1207.00);
+    }
 }

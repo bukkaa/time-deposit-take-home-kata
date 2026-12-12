@@ -5,32 +5,40 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public class TimeDepositCalculator {
-    public void updateBalance(List<TimeDeposit> xs, LocalDate asOfDate) {
-        for (int i = 0; i < xs.size(); i++) {
-            double interest = 0;
-            long age = ChronoUnit.DAYS.between(xs.get(i).getOpenedDate(), asOfDate);
+    private final Map<String, InterestRule> rulesByPlan;
 
-            if (age > 30) {
-                if (xs.get(i).getPlanType().equals("student")) {
-                    if (age < 366) {
-                        interest += xs.get(i).getBalance() * 0.03 / 12;
-                    }
-                } else if (xs.get(i).getPlanType().equals("premium")) {
-                    if (age > 45) {
-                        interest += xs.get(i).getBalance() * 0.05 / 12;
-                    }
-                } else if (xs.get(i).getPlanType().equals("basic")) {
-                    interest += xs.get(i).getBalance() * 0.01 / 12;
-                }
-            }
+    public TimeDepositCalculator() {
+        this(List.of(new BasicInterestRule(), new StudentInterestRule(), new PremiumInterestRule()));
+    }
 
-            double a2d = xs.get(i).getBalance() + (new BigDecimal(interest).setScale(2, RoundingMode.HALF_UP)).doubleValue();
-            xs.get(i).setBalance(a2d);
+    public TimeDepositCalculator(List<InterestRule> rules) {
+        this.rulesByPlan = rules.stream()
+            .collect(Collectors.toMap(InterestRule::planType, Function.identity()));
+    }
+
+    public void updateBalance(List<TimeDeposit> deposits, LocalDate asOfDate) {
+        for (TimeDeposit deposit : deposits) {
+            double interest = monthlyInterest(deposit, asOfDate);
+            // new BigDecimal(double), not valueOf: production rounds the exact binary value
+            double rounded = new BigDecimal(interest).setScale(2, RoundingMode.HALF_UP).doubleValue();
+            deposit.setBalance(deposit.getBalance() + rounded);
             if (interest > 0) {
-                xs.get(i).setLastInterestAppliedDate(asOfDate);
+                deposit.setLastInterestAppliedDate(asOfDate);
             }
         }
+    }
+
+    private double monthlyInterest(TimeDeposit deposit, LocalDate asOfDate) {
+        InterestRule rule = rulesByPlan.get(deposit.getPlanType());
+        if (rule == null) {
+            return 0;
+        }
+        long ageInDays = ChronoUnit.DAYS.between(deposit.getOpenedDate(), asOfDate);
+        return rule.monthlyInterest(deposit.getBalance(), ageInDays);
     }
 }
