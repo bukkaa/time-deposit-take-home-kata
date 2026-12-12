@@ -15,7 +15,7 @@ Run from the repository root:
 bash .claude/skills/pre-commit-check/check.sh
 ```
 
-It runs `mvn clean verify` on `java/pom.xml` (JDK 25, Java 17 target): main and test sources are compiled from scratch and every test runs. Any compile error or test failure blocks the commit.
+It runs `mvn clean verify` on `java/pom.xml` (JDK 25, Java 17 target): main and test sources are compiled from scratch and every test runs. The persistence and API tests need a running Docker. Any compile error or test failure blocks the commit.
 
 A PreToolUse hook runs the same script on every `git commit` that Claude issues. The hook does not check the list below, so do it yourself.
 

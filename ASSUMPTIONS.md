@@ -5,6 +5,7 @@
 | Unclear | Assumption | Why |
 |---------|------------|-----|
 | What happens when the update runs twice for the same date | Interest is added again | The calculator never reads `lastInterestAppliedDate`, and its behaviour must not change |
+| How many months one update applies | One call adds one month of interest; the date only sets the age of each deposit. Scheduling (for example a monthly job) is the caller's responsibility, and catching up missed months is out of scope and should be discussed with the business | Existing calculator behaviour, which must not change |
 | Plan name matching | Case-sensitive: `Basic` is unknown | Existing behaviour |
 | Negative balances | Treated as impossible: a `CHECK (balance >= 0)` constraint on `timeDeposits` keeps them out of the database. The calculator is unchanged and would still apply negative interest | A time deposit cannot be overdrawn; the brief sets no rule, so it is enforced at the data level |
 | Dates in the past or future for the update | Both are accepted; a date before the deposit was opened earns nothing | The brief sets no limit, and validating input is not required |
@@ -14,6 +15,7 @@
 | Unclear | Assumption | Why |
 |---------|------------|-----|
 | HTTP method of the update endpoint | `POST` | It changes data and repeating it has a further effect, so it is not idempotent |
+| Authentication | None; the application listens on `localhost` unless `HOST` is set | The brief does not ask for it, and an open update endpoint should not be exposed by default |
 | Which "today" the default date means, and the time zone of stored dates | The current date in UTC; dates in the database are UTC calendar dates | The result does not depend on where the server runs |
 
 ## Concurrent updates
