@@ -51,4 +51,21 @@ class TimeDepositCalculatorTest {
 
         assertThat(deposit.getBalance()).isEqualTo(expectedBalance);
     }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+        "exact half cent rounds up,                    basic,   150.00,     150.13",
+        "half cent just below in binary rounds down,   basic,   18.00,      18.01",
+        "rate is multiplied before dividing by 12,     premium, 3.60,       3.62",
+        "only the interest is rounded not the balance, basic,   1234.567,   1235.597",
+        "large balance,                                basic,   1234567.00, 1235595.81"
+    })
+    void roundsTheInterestHalfUpUsingItsExactDoubleValue(String quirk, String plan, double balance,
+                                                         double expectedBalance) {
+        TimeDeposit deposit = new TimeDeposit(1, plan, balance, OPENED);
+
+        calculator.updateBalance(List.of(deposit), OPENED.plusDays(60));
+
+        assertThat(deposit.getBalance()).isEqualTo(expectedBalance);
+    }
 }
