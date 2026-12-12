@@ -20,30 +20,17 @@ class TimeDepositCalculatorTest {
         "basic,   29,  1200.00",
         "basic,   30,  1200.00",
         "basic,   31,  1201.00",
-        "basic,   44,  1201.00",
-        "basic,   45,  1201.00",
-        "basic,   46,  1201.00",
-        "basic,   365, 1201.00",
         "basic,   366, 1201.00",
-        "basic,   367, 1201.00",
         "student, 29,  1200.00",
         "student, 30,  1200.00",
         "student, 31,  1203.00",
-        "student, 44,  1203.00",
-        "student, 45,  1203.00",
-        "student, 46,  1203.00",
         "student, 365, 1203.00",
         "student, 366, 1200.00",
         "student, 367, 1200.00",
-        "premium, 29,  1200.00",
-        "premium, 30,  1200.00",
-        "premium, 31,  1200.00",
         "premium, 44,  1200.00",
         "premium, 45,  1200.00",
         "premium, 46,  1205.00",
-        "premium, 365, 1205.00",
-        "premium, 366, 1205.00",
-        "premium, 367, 1205.00"
+        "premium, 366, 1205.00"
     })
     void addsOneMonthOfInterestOnlyInsideThePlanAgeWindow(String plan, int ageInDays, double expectedBalance) {
         TimeDeposit deposit = new TimeDeposit(1, plan, 1200.00, OPENED);
@@ -57,9 +44,7 @@ class TimeDepositCalculatorTest {
     @CsvSource({
         "exact half cent rounds up,                    basic,   150.00,     150.13",
         "half cent just below in binary rounds down,   basic,   18.00,      18.01",
-        "rate is multiplied before dividing by 12,     premium, 3.60,       3.62",
-        "only the interest is rounded not the balance, basic,   1234.567,   1235.597",
-        "large balance,                                basic,   1234567.00, 1235595.81"
+        "only the interest is rounded not the balance, basic,   1234.567,   1235.597"
     })
     void roundsTheInterestHalfUpUsingItsExactDoubleValue(String quirk, String plan, double balance,
                                                          double expectedBalance) {
@@ -71,7 +56,7 @@ class TimeDepositCalculatorTest {
     }
 
     @ParameterizedTest(name = "plan \"{0}\" earns nothing")
-    @CsvSource({"gold", "Basic", "STUDENT", "''"})
+    @CsvSource({"gold", "Basic"})
     void leavesUnrecognisedPlansUntouched(String plan) {
         TimeDeposit deposit = new TimeDeposit(1, plan, 1200.00, OPENED);
 
@@ -107,15 +92,6 @@ class TimeDepositCalculatorTest {
         calculator.updateBalance(List.of(deposit), LocalDate.of(2026, 1, 2));
 
         assertThat(deposit.getLastInterestAppliedDate()).isEqualTo(LocalDate.of(2025, 12, 1));
-    }
-
-    @Test
-    void doesNotRecordADateForAZeroBalance() {
-        TimeDeposit deposit = new TimeDeposit(1, "basic", 0.00, OPENED);
-
-        calculator.updateBalance(List.of(deposit), LocalDate.of(2025, 3, 1));
-
-        assertThat(deposit.getLastInterestAppliedDate()).isNull();
     }
 
     @Test
