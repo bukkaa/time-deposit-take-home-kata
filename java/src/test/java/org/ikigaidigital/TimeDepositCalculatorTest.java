@@ -1,5 +1,6 @@
 package org.ikigaidigital;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -67,5 +68,99 @@ class TimeDepositCalculatorTest {
         calculator.updateBalance(List.of(deposit), OPENED.plusDays(60));
 
         assertThat(deposit.getBalance()).isEqualTo(expectedBalance);
+    }
+
+    @ParameterizedTest(name = "plan \"{0}\" earns nothing")
+    @CsvSource({"gold", "Basic", "STUDENT", "''"})
+    void leavesUnrecognisedPlansUntouched(String plan) {
+        TimeDeposit deposit = new TimeDeposit(1, plan, 1200.00, OPENED);
+
+        calculator.updateBalance(List.of(deposit), OPENED.plusDays(60));
+
+        assertThat(deposit.getBalance()).isEqualTo(1200.00);
+        assertThat(deposit.getLastInterestAppliedDate()).isNull();
+    }
+
+    @Test
+    void recordsTheAsOfDateWhenInterestIsEarned() {
+        TimeDeposit deposit = new TimeDeposit(1, "basic", 1200.00, OPENED, LocalDate.of(2025, 2, 1));
+
+        calculator.updateBalance(List.of(deposit), LocalDate.of(2025, 3, 1));
+
+        assertThat(deposit.getLastInterestAppliedDate()).isEqualTo(LocalDate.of(2025, 3, 1));
+    }
+
+    @Test
+    void recordsTheAsOfDateEvenWhenInterestRoundsToZero() {
+        TimeDeposit deposit = new TimeDeposit(1, "basic", 0.01, OPENED);
+
+        calculator.updateBalance(List.of(deposit), LocalDate.of(2025, 3, 1));
+
+        assertThat(deposit.getBalance()).isEqualTo(0.01);
+        assertThat(deposit.getLastInterestAppliedDate()).isEqualTo(LocalDate.of(2025, 3, 1));
+    }
+
+    @Test
+    void keepsThePreviousDateWhenNoInterestIsEarned() {
+        TimeDeposit deposit = new TimeDeposit(1, "student", 1200.00, OPENED, LocalDate.of(2025, 12, 1));
+
+        calculator.updateBalance(List.of(deposit), LocalDate.of(2026, 1, 2));
+
+        assertThat(deposit.getLastInterestAppliedDate()).isEqualTo(LocalDate.of(2025, 12, 1));
+    }
+
+    @Test
+    void doesNotRecordADateForAZeroBalance() {
+        TimeDeposit deposit = new TimeDeposit(1, "basic", 0.00, OPENED);
+
+        calculator.updateBalance(List.of(deposit), LocalDate.of(2025, 3, 1));
+
+        assertThat(deposit.getLastInterestAppliedDate()).isNull();
+    }
+
+    @Test
+    void chargesNegativeInterestOnANegativeBalanceWithoutRecordingADate() {
+        TimeDeposit deposit = new TimeDeposit(1, "basic", -1200.00, OPENED);
+
+        calculator.updateBalance(List.of(deposit), LocalDate.of(2025, 3, 1));
+
+        assertThat(deposit.getBalance()).isEqualTo(-1201.00);
+        assertThat(deposit.getLastInterestAppliedDate()).isNull();
+    }
+
+    @Test
+    void earnsNothingWhenTheAsOfDateIsBeforeTheOpeningDate() {
+        TimeDeposit deposit = new TimeDeposit(1, "basic", 1200.00, OPENED);
+
+        calculator.updateBalance(List.of(deposit), LocalDate.of(2024, 1, 1));
+
+        assertThat(deposit.getBalance()).isEqualTo(1200.00);
+        assertThat(deposit.getLastInterestAppliedDate()).isNull();
+    }
+
+    @Test
+    void addsInterestAgainWhenRunTwiceForTheSameDate() {
+        TimeDeposit deposit = new TimeDeposit(1, "basic", 1200.00, OPENED);
+
+        calculator.updateBalance(List.of(deposit), LocalDate.of(2025, 3, 1));
+        calculator.updateBalance(List.of(deposit), LocalDate.of(2025, 3, 1));
+
+        assertThat(deposit.getBalance()).isEqualTo(1202.00);
+    }
+
+    @Test
+    void updatesEveryDepositIndependently() {
+        List<TimeDeposit> deposits = List.of(
+            new TimeDeposit(1, "premium", 1200.00, OPENED),
+            new TimeDeposit(2, "gold", 1200.00, OPENED),
+            new TimeDeposit(3, "basic", 2400.00, OPENED),
+            new TimeDeposit(4, "student", 1200.00, LocalDate.of(2025, 2, 15)),
+            new TimeDeposit(5, "student", 1200.00, OPENED));
+
+        calculator.updateBalance(deposits, LocalDate.of(2025, 3, 1));
+
+        assertThat(deposits)
+            .extracting(TimeDeposit::getBalance)
+            .containsExactly(1205.00, 1200.00, 2402.00, 1200.00, 1203.00);
     }
 }
