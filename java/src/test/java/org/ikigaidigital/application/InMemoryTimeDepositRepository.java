@@ -20,14 +20,20 @@ class InMemoryTimeDepositRepository implements TimeDepositRepository {
         this.withdrawals = withdrawals;
     }
 
+    /** What is in the "database", for assertions. */
+    List<TimeDeposit> stored() {
+        return deposits;
+    }
+
     @Override
     public List<TimeDeposit> findAll() {
+        transaction.requireReadOnly();
         return deposits;
     }
 
     @Override
     public List<TimeDeposit> findAllForUpdate() {
-        transaction.requireActive();
+        transaction.requireReadWrite();
         return deposits.stream()
             .map(d -> new TimeDeposit(d.getId(), d.getPlanType(), d.getBalance(), d.getOpenedDate(),
                 d.getLastInterestAppliedDate()))
@@ -36,12 +42,13 @@ class InMemoryTimeDepositRepository implements TimeDepositRepository {
 
     @Override
     public List<Withdrawal> findAllWithdrawals() {
+        transaction.requireReadOnly();
         return withdrawals;
     }
 
     @Override
     public void saveAll(List<TimeDeposit> updated) {
-        transaction.requireActive();
+        transaction.requireReadWrite();
         deposits.clear();
         deposits.addAll(updated);
     }

@@ -21,10 +21,11 @@ class GetAllTimeDepositsUseCaseTest {
         Withdrawal a = new Withdrawal(10, 2, new BigDecimal("25.00"), OPENED);
         Withdrawal b = new Withdrawal(11, 1, new BigDecimal("40.00"), OPENED);
         Withdrawal c = new Withdrawal(12, 2, new BigDecimal("5.00"), OPENED);
-        var repository = new InMemoryTimeDepositRepository(new InMemoryTransactionRunner(),
+        var transaction = new InMemoryTransactionRunner();
+        var repository = new InMemoryTimeDepositRepository(transaction,
             List.of(first, second, untouched), List.of(a, b, c));
 
-        List<TimeDepositDetails> result = new GetAllTimeDepositsUseCase(repository).execute();
+        List<TimeDepositDetails> result = new GetAllTimeDepositsUseCase(repository, transaction).execute();
 
         assertThat(result).containsExactly(
             new TimeDepositDetails(first, List.of(b)),

@@ -23,27 +23,18 @@ class UpdateAllBalancesUseCaseTest {
     void updatesStoredBalancesAsOfTheGivenDate() {
         useCaseWithToday(OPENED).execute(LocalDate.of(2025, 3, 1));
 
-        TimeDeposit stored = repository.findAll().get(0);
+        TimeDeposit stored = repository.stored().get(0);
         assertThat(stored.getBalance()).isEqualTo(1201.00);
         assertThat(stored.getLastInterestAppliedDate()).isEqualTo(LocalDate.of(2025, 3, 1));
     }
 
     @Test
-    void usesTodayWhenNoDateIsGiven() {
-        useCaseWithToday(LocalDate.of(2025, 4, 1)).execute();
-
-        TimeDeposit stored = repository.findAll().get(0);
-        assertThat(stored.getBalance()).isEqualTo(1201.00);
-        assertThat(stored.getLastInterestAppliedDate()).isEqualTo(LocalDate.of(2025, 4, 1));
-    }
-
-    @Test
-    void takesTodayInUtcWhateverTheClockZoneIs() {
+    void takesTodayInUtcWhenNoDateIsGiven() {
         Clock alreadyTomorrowLocally = Clock.fixed(Instant.parse("2025-04-01T23:30:00Z"), ZoneOffset.ofHours(2));
 
         useCase(alreadyTomorrowLocally).execute();
 
-        assertThat(repository.findAll().get(0).getLastInterestAppliedDate()).isEqualTo(LocalDate.of(2025, 4, 1));
+        assertThat(repository.stored().get(0).getLastInterestAppliedDate()).isEqualTo(LocalDate.of(2025, 4, 1));
     }
 
     private UpdateAllBalancesUseCase useCaseWithToday(LocalDate today) {
