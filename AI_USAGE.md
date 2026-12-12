@@ -39,8 +39,13 @@ Totals come from the project usage page. They are mostly cache reads. The split 
 | Stack and architecture | Java 17; light hexagonal architecture; Undertow, Jackson, plain JDBC; PostgreSQL via Testcontainers; no Spring, no JPA | Build configured; architecture not implemented yet | included in the total below | ~2.2M |
 | Calculator refactoring | Strategy per plan, `updateBalance` signature and results unchanged | `InterestRule` with three implementations, one new extensibility test (TDD), 27 tests green | included in the total below | ~1.1M |
 | Pre-commit check | Every commit must pass the build and the acceptance checklist | `pre-commit-check` skill and a PreToolUse hook | included in the total below | ~2.0M |
+| Domain package | Separate step, so that the refactoring diff stays readable | Domain classes moved to `org.ikigaidigital.domain`, 27 tests green | included in the total below | ~1.4M |
+| Money type analysis | Migrating to `BigDecimal` compared with the current `Double` arithmetic; kept `Double`, `BigDecimal` only at the database and API edges | One characterization test for the month-to-month double sum, 28 tests green | included in the total below | ~1.3M |
+| Application layer | Withdrawals attached through a read model, `TimeDeposit` unchanged; transaction boundary in the application layer, `SELECT ... FOR UPDATE` for updates | `Withdrawal`, two use cases, repository port, `ASSUMPTIONS.md`, TDD with an in-memory fake, 31 tests green | included in the total below | ~0.8M |
+| Application layer rework | UTC dates; `findAllForUpdate`/`saveAll` inside a transaction instead of a callback in the repository | `TransactionRunner` port, TDD, 32 tests green | included in the total below | ~1.9M |
+| Locking and data rules | Pessimistic `SELECT ... FOR UPDATE`; negative balances rejected by the schema | Decisions recorded, atomic commits | included in the total below | ~1.3M |
 | Repository setup and housekeeping | Work on `main`; history cleanup | Branches, commits, history, this log | included in the total below | ~3.2M |
 
 - Discussion (coordinator), all stages: ~18M, about 80% of its 23.3M. Side conversations unrelated to the deliverable are excluded.
-- Implementation (developer), all stages: ~11.9M.
+- Implementation (developer), all stages: ~18.6M.
 - Project usage in total, side conversations included: 32.1M (input 430, output 105.3K, cache write 743K, cache read 31.3M).
