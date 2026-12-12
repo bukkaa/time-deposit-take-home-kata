@@ -1,5 +1,10 @@
 package org.ikigaidigital.domain;
 
+import org.ikigaidigital.domain.interest.BasicInterestRule;
+import org.ikigaidigital.domain.interest.InterestRule;
+import org.ikigaidigital.domain.interest.PremiumInterestRule;
+import org.ikigaidigital.domain.interest.StudentInterestRule;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;

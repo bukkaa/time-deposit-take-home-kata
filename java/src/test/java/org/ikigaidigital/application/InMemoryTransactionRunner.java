@@ -1,5 +1,7 @@
 package org.ikigaidigital.application;
 
+import org.ikigaidigital.application.port.TransactionRunner;
+
 class InMemoryTransactionRunner implements TransactionRunner {
     private boolean active;
 

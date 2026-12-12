@@ -1,4 +1,4 @@
-package org.ikigaidigital.domain;
+package org.ikigaidigital.domain.interest;
 
 /** How one plan earns interest. A new plan is a new implementation. */
 public interface InterestRule {

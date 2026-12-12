@@ -1,4 +1,4 @@
-package org.ikigaidigital.domain;
+package org.ikigaidigital.domain.interest;
 
 public class PremiumInterestRule implements InterestRule {
     @Override
