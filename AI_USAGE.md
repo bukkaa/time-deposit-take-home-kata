@@ -1,0 +1,46 @@
+# AI usage
+
+## Agent setup
+
+Claude (Anthropic), used through Claude Code and claude.ai projects, as two agents with separate roles. I make all decisions, review every change and control all commits and pushes.
+
+| Role | Model                      | What it does |
+|------|----------------------------|--------------|
+| Coordinator | Claude Opus 5.5            | Acts as an experienced technical product owner in banking, fintech and payments. Discusses requirements and design with me, challenges proposals, keeps decisions in one place and delegates implementation. |
+| Developer | Claude Sonnet 5.5 (medium) | Acts as a senior Java backend engineer in banking, fintech and payments. Implements strictly through TDD, in small steps. |
+
+Working rules:
+
+- Characterization tests pin the existing calculator before any refactoring.
+- The agents do not commit or push without my approval.
+- All AI output is reviewed before it is accepted.
+
+## Pre-commit check
+
+A project skill and a Claude Code hook guard every commit the agents make.
+
+- **Skill** `pre-commit-check` (`.claude/skills/pre-commit-check/SKILL.md`): a clean build with all tests, then a checklist of the requirements from the README and the recruiter email, each marked done, not yet or violated. A violation blocks the commit.
+- **Hook** (`.claude/settings.json`, PreToolUse on Bash and PowerShell): when a command contains `git commit`, `hook.sh` runs `check.sh` (`mvn clean verify`, JDK 25, Java 17 target) and blocks the command if the build or a test fails. On success it reminds the agent to complete the checklist.
+
+Limits: only the build and tests are enforced, the checklist is a reminder. The hook does not see commits made outside Claude Code, checks the working copy rather than the staged files, and also fires on commands that merely mention `git commit`.
+
+## Cost
+
+Claude Max 5x subscription (flat rate, list price USD 100 per month). No separate API spend.
+
+## Per-stage log
+
+Totals come from the project usage page. They are mostly cache reads. The split of one long developer thread across stages is approximate, based on local session logs.
+
+| Stage | Decisions (discussion) | Implementation | Tokens: discussion | Tokens: implementation |
+|-------|------------------------|----------------|--------------------|------------------------|
+| Requirements and code analysis | Java; the calculator code is the source of truth for behaviour | Read-through of the README, calculator and starter tests | included in the total below | ~0.8M |
+| Characterization tests | Pin current behaviour with literal values; trim from 44 to 26 cases, keeping the three values around each boundary | Tests written, then redundant cases removed | included in the total below | ~2.6M |
+| Stack and architecture | Java 17; light hexagonal architecture; Undertow, Jackson, plain JDBC; PostgreSQL via Testcontainers; no Spring, no JPA | Build configured; architecture not implemented yet | included in the total below | ~2.2M |
+| Calculator refactoring | Strategy per plan, `updateBalance` signature and results unchanged | `InterestRule` with three implementations, one new extensibility test (TDD), 27 tests green | included in the total below | ~1.1M |
+| Pre-commit check | Every commit must pass the build and the acceptance checklist | `pre-commit-check` skill and a PreToolUse hook | included in the total below | ~2.0M |
+| Repository setup and housekeeping | Work on `main`; history cleanup | Branches, commits, history, this log | included in the total below | ~3.2M |
+
+- Discussion (coordinator), all stages: ~18M, about 80% of its 23.3M. Side conversations unrelated to the deliverable are excluded.
+- Implementation (developer), all stages: ~11.9M.
+- Project usage in total, side conversations included: 32.1M (input 430, output 105.3K, cache write 743K, cache read 31.3M).
