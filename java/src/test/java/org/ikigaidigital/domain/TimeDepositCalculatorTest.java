@@ -125,6 +125,18 @@ class TimeDepositCalculatorTest {
     }
 
     @Test
+    void carriesTheUnroundedDoubleBalanceFromMonthToMonth() {
+        TimeDeposit deposit = new TimeDeposit(1, "basic", 17.89, OPENED);
+
+        for (int month = 0; month < 12; month++) {
+            calculator.updateBalance(List.of(deposit), OPENED.plusDays(60));
+        }
+
+        // exact decimal addition would end at 18.01
+        assertThat(deposit.getBalance()).isEqualTo(18.020000000000017);
+    }
+
+    @Test
     void updatesEveryDepositIndependently() {
         List<TimeDeposit> deposits = List.of(
             new TimeDeposit(1, "premium", 1200.00, OPENED),
