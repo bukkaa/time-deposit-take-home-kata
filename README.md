@@ -140,3 +140,42 @@ Assumptions belong only in `ASSUMPTIONS.md`.
 - Include `AI_USAGE.md` (see above).
 - Include tests that show your work did not change the existing calculator's results. Assert
   literal expected values; do not re-implement the calculation in the test code.
+
+## How to run the solution
+
+The solution is in `java/`. You need JDK 17 or newer, Maven and a running Docker.
+
+For a local run use `LocalApp`: one command that starts the application with a throwaway Postgres container and sample
+data. In an IDE, run the `main` method of `java/src/test/java/org/ikigaidigital/LocalApp.java`.
+
+```bash
+cd java
+mvn test-compile exec:java "-Dexec.mainClass=org.ikigaidigital.LocalApp" "-Dexec.classpathScope=test"
+```
+
+Then open <http://localhost:8080/swagger> (set `PORT` to use another port):
+
+1. `GET /time-deposits`, **Try it out**, **Execute**: the deposits with their withdrawals.
+2. `POST /time-deposits/balance-updates`, **Try it out**, optionally enter `date` as `yyyy-MM-dd`, **Execute**: responds `204`.
+3. Run the `GET` again to see the new balances.
+
+The contract is at <http://localhost:8080/openapi.yaml>. Stop with Ctrl+C.
+
+Run all tests (they start their own Postgres container):
+
+```bash
+cd java
+mvn clean verify
+```
+
+### Production entry point
+
+`org.ikigaidigital.App` is the application itself, not the local demo: it starts no database and loads no sample data.
+It needs a running Postgres, configured with `DB_URL`, `DB_USER` and `DB_PASSWORD` (and `HOST`, `PORT` if needed):
+
+```bash
+cd java
+mvn compile exec:java "-Dexec.mainClass=org.ikigaidigital.App"
+```
+
+The tables are created on start.
